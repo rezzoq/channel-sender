@@ -1,5 +1,6 @@
 package notificator.config;
 
+import notificator.common.Topics;
 import notificator.service.NotificationService;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.context.annotation.Bean;
@@ -10,6 +11,6 @@ import org.springframework.kafka.config.TopicBuilder;
 public class KafkaConfig {
     @Bean
     NewTopic notificationsTopic() {
-        return TopicBuilder.name(NotificationService.TOPIC).partitions(3).replicas(1).build();
+        return TopicBuilder.name(Topics.NOTIFICATIONS).partitions(3).replicas(1).build();
     }
 }
