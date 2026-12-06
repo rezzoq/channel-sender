@@ -10,3 +10,5 @@ spring:
         spring.json.value.default.type: notificator.common.NotificationEvent
         spring.json.use.type.headers: false
         spring.json.trusted.packages: notificator.common
+  mongodb:
+    uri: mongodb://localhost:27017/channel_sender

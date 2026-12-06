@@ -8,14 +8,18 @@ import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+
 @Component
 public class NotificationListener {
     private static final Logger log = LoggerFactory.getLogger(NotificationListener.class);
 
     private final WebhookSender webhookSender;
+    private final DeliveryAttemptRepository attempts;
 
-    public NotificationListener(WebhookSender webhookSender) {
+    public NotificationListener(WebhookSender webhookSender, DeliveryAttemptRepository attempts) {
         this.webhookSender = webhookSender;
+        this.attempts = attempts;
     }
 
     @KafkaListener(topics = Topics.NOTIFICATIONS)
@@ -25,7 +29,23 @@ public class NotificationListener {
             return;
         }
 
+        Instant startedAt = Instant.now();
+        long t0 = System.nanoTime();
         var result = webhookSender.send(event.target(), event.payload());
+        long durationMs = (System.nanoTime() - t0) / 1_000_000;
+
+        attempts.save(new DeliveryAttempt(
+                null,
+                event.notificationId().toString(),
+                event.tenantId().toString(),
+                event.channel(),
+                event.target(),
+                startedAt,
+                result.success(),
+                result.statusCode(),
+                result.error(),
+                durationMs));
+
         if (result.success()) {
             log.info("Notification {} delivered, status {}", event.notificationId(), result.statusCode());
         } else {
