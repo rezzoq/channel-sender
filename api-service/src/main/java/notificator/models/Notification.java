@@ -51,4 +51,11 @@ public class Notification {
     public String getTarget() { return target; }
     public String getPayload() { return payload; }
     public Status getStatus() { return status; }
+    public Instant getCreatedAt() { return createdAt; }
+
+    public void complete(boolean success) {
+        if (status == Status.PENDING) {
+            status = success ? Status.SENT : Status.FAILED;
+        }
+    }
 }

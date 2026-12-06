@@ -2,10 +2,12 @@ package notificator.worker;
 
 import notificator.common.Channel;
 import notificator.common.NotificationEvent;
+import notificator.common.NotificationResult;
 import notificator.common.Topics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -16,16 +18,21 @@ public class NotificationListener {
 
     private final WebhookSender webhookSender;
     private final DeliveryAttemptRepository attempts;
+    private final KafkaTemplate<String, NotificationResult> kafka;
 
-    public NotificationListener(WebhookSender webhookSender, DeliveryAttemptRepository attempts) {
+    public NotificationListener(WebhookSender webhookSender,
+                                DeliveryAttemptRepository attempts,
+                                KafkaTemplate<String, NotificationResult> kafka) {
         this.webhookSender = webhookSender;
         this.attempts = attempts;
+        this.kafka = kafka;
     }
 
     @KafkaListener(topics = Topics.NOTIFICATIONS)
     public void onEvent(NotificationEvent event) {
         if (event.channel() != Channel.WEBHOOK) {
             log.warn("Channel {} not supported yet, notification {}", event.channel(), event.notificationId());
+            publishResult(event, false);
             return;
         }
 
@@ -52,5 +59,12 @@ public class NotificationListener {
             log.warn("Notification {} failed: status={}, error={}",
                     event.notificationId(), result.statusCode(), result.error());
         }
+
+        publishResult(event, result.success());
+    }
+
+    private void publishResult(NotificationEvent event, boolean success) {
+        kafka.send(Topics.NOTIFICATION_RESULTS, event.notificationId().toString(),
+                new NotificationResult(event.notificationId(), success));
     }
 }

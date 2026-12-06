@@ -31,4 +31,10 @@ public class NotificationController {
                                                @Valid @RequestBody CreateNotificationRequest request) {
         return service.create(tenantId, request.channel(), request.target(), request.payload());
     }
+
+    @GetMapping("/{id}")
+    public NotificationService.View get(@AuthenticationPrincipal UUID tenantId,
+                                        @PathVariable UUID id) {
+        return service.get(tenantId, id);
+    }
 }
