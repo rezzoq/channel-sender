@@ -1,8 +1,9 @@
 package notificator.security;
 
-import notificator.repository.ApiKeyRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -15,7 +16,10 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, ApiKeyRepository apiKeys) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                            ApiKeyResolver resolver,
+                                            StringRedisTemplate redis,
+                                            @Value("${app.rate-limit.requests-per-minute:60}") int limit) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -27,7 +31,8 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-                .addFilterBefore(new ApiKeyAuthFilter(apiKeys), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new ApiKeyAuthFilter(resolver), UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(new RateLimitFilter(redis, limit), ApiKeyAuthFilter.class);
         return http.build();
     }
 }
