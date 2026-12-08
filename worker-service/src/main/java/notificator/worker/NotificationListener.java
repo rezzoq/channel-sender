@@ -55,12 +55,25 @@ public class NotificationListener {
 
         if (result.success()) {
             log.info("Notification {} delivered, status {}", event.notificationId(), result.statusCode());
-        } else {
-            log.warn("Notification {} failed: status={}, error={}",
-                    event.notificationId(), result.statusCode(), result.error());
+            publishResult(event, true);
+            return;
         }
 
-        publishResult(event, result.success());
+        log.warn("Notification {} attempt failed: status={}, error={}",
+                event.notificationId(), result.statusCode(), result.error());
+
+        if (!isRetryable(result)) {
+            publishResult(event, false);   // повторять бессмысленно
+            return;
+        }
+
+        // исключение = попробуй ещё
+        throw new DeliveryFailedException("Delivery failed for notification " + event.notificationId());
+    }
+
+    private static boolean isRetryable(WebhookSender.Result r) {
+        int code = r.statusCode();
+        return code == 0 || code == 408 || code == 429 || code >= 500;
     }
 
     private void publishResult(NotificationEvent event, boolean success) {

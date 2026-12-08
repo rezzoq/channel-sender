@@ -5,4 +5,5 @@ public final class Topics {
 
     public static final String NOTIFICATIONS = "notifications";
     public static final String NOTIFICATION_RESULTS = "notification-results";
+    public static final String NOTIFICATIONS_DLT = "notifications.DLT";
 }
